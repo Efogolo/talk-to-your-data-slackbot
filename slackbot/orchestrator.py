@@ -1,13 +1,14 @@
 """Runs one question through the six steps in order.
 
 Understand -> Check cache -> Route -> PandasAI -> Check result -> Reply.
-Phase 3: understand picks the metric. The cache step arrives in Phase 4.
+Understand picks the metric, the period is resolved to dates, then the cache
+is checked before route -> PandasAI -> checks.
 """
 from __future__ import annotations
 
 from typing import Callable, Optional
 
-from slackbot import checks, data_window, event_log, periods, reasoning, reply, router, understand
+from slackbot import cache, checks, data_window, event_log, periods, reasoning, reply, router, understand
 from slackbot.understand import Pending, Understanding
 
 WORKING = "Working on it..."
@@ -32,16 +33,26 @@ def _answer(question: str, u: Understanding, post: Callable[[str], None]) -> Non
     except periods.PeriodError as exc:  # e.g. window unknown for a relative period
         return _fail(question, u.metric_id, None, f"period_unresolved: {exc}", post)
 
-    params = {"period_start": period.start.isoformat(), "period_end": period.end.isoformat()} if period.filtered else {}
-    result = reasoning.run(router.route(u.metric_id), params)
-    verdict = checks.check(u.metric_id, result)
-    if not verdict.passed:
-        detail = f" ({result.error})" if result.error else ""
-        return _fail(question, u.metric_id, result.generated_code, f"check_failed:{verdict.reason}{detail}", post)
+    key = cache.make_key(u.metric_id, u.parameters, period.key()) if window else None  # no window, no stable key
+    entry = cache.get(key) if key else None
+    if entry is None:
+        params = {"period_start": period.start.isoformat(), "period_end": period.end.isoformat()} if period.filtered else {}
+        result = reasoning.run(router.route(u.metric_id), params)
+        verdict = checks.check(u.metric_id, result)
+        if not verdict.passed:
+            detail = f" ({result.error})" if result.error else ""
+            return _fail(question, u.metric_id, result.generated_code, f"check_failed:{verdict.reason}{detail}", post)
+        entry = cache.Entry.new(verdict.value, verdict.table)  # same shape on a hit and a miss
+        if key:
+            cache.put(key, entry)  # only results that passed the checks get here
+        code = result.generated_code
+    else:
+        code = None  # cache hit: PandasAI did not run
+    pid = cache.period_id(period.key(), period.filtered)
+    verified = cache.is_verified(u.metric_id, u.parameters, pid, entry)
     notes = u.notes + ((period.note,) if period.note else ())
-    period_text = period.text if period.filtered else None
-    post(reply.format_answer(u.metric_id, verdict.value, verdict.table, window, period_text, notes))
-    event_log.log_question(question, u.metric_id, result.generated_code, "answer", None)
+    post(reply.format_answer(u.metric_id, entry.value, entry.table, window[1] if window else None, period.text if period.start else None, notes, verified))
+    event_log.log_question(question, u.metric_id, code, "answer", None)
 
 
 def handle(

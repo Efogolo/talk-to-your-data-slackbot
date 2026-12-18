@@ -1,0 +1,36 @@
+# SQL-verified answers from tests/test_questions.md.
+# An answer is marked "✓ verified" only if its metric, breakdown and period match an
+# entry here and the value is within `tolerance` (absolute). Anything else is "◇ new".
+#
+# period: all_time, or START..END (resolved dates, inclusive).
+# value: a single number.  groups: {label: number} for a grouped table.
+# Entries with value: null are TODOs and never verify anything.
+
+answers:
+  # Q1. Trials started to finished: converted / finished, all trials.
+  - metric: trial_conversion_rate
+    period: all_time
+    value: 50.03
+    tolerance: 0.05
+
+  # Q2. Revenue per plan, all payments.
+  - metric: revenue_by_plan
+    period: all_time
+    groups:
+      annual: 622900.00
+      monthly: 1453128.00
+    tolerance: 0.01
+
+  # Q4. Users canceled in the last full month.
+  # users_canceled, 2026-08-01 to 2026-08-31: the count from the updated Q4 query.
+  - metric: users_canceled
+    period: 2026-08-01..2026-08-31
+    value: null
+    tolerance: 0
+
+  # Q3 option B. Trials started per month, all time.
+  # trials_started, all time: the per-month counts from the Q3 option B query. Trials only run from August to September, so that should be two rows.
+  - metric: trials_started
+    period: all_time
+    groups: null
+    tolerance: 0

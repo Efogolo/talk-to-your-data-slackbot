@@ -189,7 +189,7 @@ def test_dataframe_for_number_metric_and_scalar_for_table_metric_rejected():
 
 def test_reply_formats_table_as_short_list():
     df = pd.DataFrame({"plan": ["basic", "premium"], "revenue_usd": [1200.5, 3400.0]})
-    text = reply.format_answer(REV, table=df, window=("2024-01-02", "2024-12-31"))
+    text = reply.format_answer(REV, table=df, data_as_of="2024-12-31")
     assert "• basic: $1,200.50" in text and "• premium: $3,400.00" in text
     assert "Data as of 2024-12-31" in text
 

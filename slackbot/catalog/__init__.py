@@ -82,3 +82,9 @@ def dataset_names() -> tuple[str, ...]:
 def all_metrics() -> dict[str, Metric]:
     """Every catalog metric, keyed by id."""
     return _load_all()
+
+
+def data_as_of_columns(path: Path = CATALOG_PATH) -> dict[str, str]:
+    """Table -> date column whose latest value defines the global 'data as of' date."""
+    with open(path, encoding="utf-8") as f:
+        return dict(yaml.safe_load(f)["data_as_of"]["date_columns"])

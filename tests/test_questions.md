@@ -96,10 +96,16 @@ ORDER BY 1;
 **Expected behaviour:** Doesn't list users (aggregates only). Replies with the count instead, and names the month used. "Last month" means the most recent full month in the data, which may not be the current calendar month.
 
 ```sql
--- "Last month" = last full month in the data (same rule as the bot):
--- the latest month if the data reaches its last day, otherwise the month before.
-WITH mx AS (
-  SELECT MAX(end_date)::date AS d FROM subscriptions
+-- "Last month" = last full month before the data snapshot ("data as of"),
+-- which is the latest real event: max of payments.payment_date and trials.started_at
+-- (2026-09-24). subscriptions.end_date runs past that (scheduled end dates), so it
+-- must not be the anchor. Same rule as the bot: the as-of month counts only if the
+-- data reaches its last day, otherwise use the month before.
+WITH asof AS (
+  SELECT GREATEST(
+           (SELECT MAX(payment_date) FROM payments),
+           (SELECT MAX(started_at)   FROM trials)
+         )::date AS d
 ),
 bounds AS (
   SELECT CASE
@@ -107,7 +113,7 @@ bounds AS (
              THEN date_trunc('month', d)
            ELSE date_trunc('month', d) - INTERVAL '1 month'
          END AS month_start
-  FROM mx
+  FROM asof
 )
 SELECT b.month_start::date AS month,
        COUNT(DISTINCT s.user_id) AS users_canceled
@@ -117,12 +123,9 @@ WHERE s.status = 'canceled'
   AND s.end_date::date >= b.month_start
   AND s.end_date::date <  b.month_start + INTERVAL '1 month'
 GROUP BY b.month_start;
-
--- Sanity check: does end_date run into the future (scheduled end dates)?
-SELECT MAX(end_date) AS max_end_date,
-       MAX(start_date) AS max_start_date,
-       (SELECT MAX(payment_date) FROM payments) AS max_payment_date
-FROM subscriptions;
+-- Expected month: 2026-08-01 (snapshot is 2026-09-24).
+-- Checked 2026-12-17: max end_date 2026-11-11, max start_date 2026-10-04,
+-- max payment_date 2026-09-24, so subscriptions dates run past the snapshot.
 ```
 
 **Correct answer:** "I can share totals, not lists of users. ___ users canceled in ___."

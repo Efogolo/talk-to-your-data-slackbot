@@ -6,6 +6,14 @@
 # Time periods are resolved to explicit dates in code (slackbot/periods), anchored
 # to the latest date in the data, and passed to PandasAI as dates.
 
+# Global "data as of": the latest date of events that have actually happened.
+# Some columns (e.g. subscriptions.end_date) hold future scheduled dates, so every
+# metric's window ends at min(its own latest date, this date).
+data_as_of:
+  date_columns:
+    payments: payment_date
+    trials: started_at
+
 metrics:
   trial_conversion_rate:
     description: Share of finished trials that converted to a paid subscription
@@ -61,7 +69,7 @@ metrics:
       - How much revenue has each plan brought in?
 
   users_canceled:
-    description: Number of users whose subscription was canceled in a period
+    description: Users whose canceled subscription ended in the period (the data has no cancel-click date).
     datasets: [subscriptions]
     definition: >
       Count of distinct user_id with status 'canceled' and end_date in the period.

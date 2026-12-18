@@ -55,7 +55,7 @@ Slack events: add a `message` handler that only handles DMs and replies in a thr
 
 Tests: mock the matcher against Q1, Q3, Q4 and Q5.
 
-## [ ] Phase 4: Cache
+## [x] Phase 4: Cache
 
 `slackbot/cache/` sits after a successful understand and before route. Key: metric id + validated parameters, not the raw question text. A hit skips PandasAI and reuses the stored number. A miss runs route, reasoning and checks, then stores only a result that passed checks. Cache files go under `cache/` (gitignored) and are safe to delete when the data is refreshed.
 

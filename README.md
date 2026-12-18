@@ -23,6 +23,14 @@ Fill in `.env` with your Slack tokens, OpenAI key and database credentials.
 poetry run slackbot
 ```
 
+## Clear the cache
+
+Run this when the data is refreshed:
+
+```bash
+poetry run python -c "from slackbot.cache import clear; print(clear(), 'cached answers deleted')"
+```
+
 ## Project structure
 
 ```text

@@ -13,7 +13,7 @@ from typing import Optional
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 
-from slackbot.catalog import get_metric
+from slackbot.catalog import data_as_of_columns, get_metric
 
 IDENT = re.compile(r"^[a-z_][a-z0-9_]*$")
 
@@ -43,12 +43,25 @@ def _as_date(value: object) -> Optional[date]:
     return value.date() if hasattr(value, "date") else value  # type: ignore[return-value]
 
 
+def get_data_as_of() -> date:
+    """Latest date of events that have actually happened (catalog's data_as_of columns)."""
+    ends = [_query_range(t, c)[1] for t, c in data_as_of_columns().items()]
+    return max(e for e in ends if e)
+
+
 def get_window(metric_id: str) -> Optional[tuple[str, str]]:
-    """Return (first_date, data_as_of) as ISO strings, or None if it can't be determined."""
+    """Return (first_date, data_as_of) as ISO strings, or None if it can't be determined.
+
+    The end is min(the metric's own latest date, the global data-as-of date), so
+    future scheduled dates never become the anchor for relative periods.
+    """
     try:
         ranges = [_query_range(t, c) for t, c in get_metric(metric_id).date_columns.items()]
         starts = [r[0] for r in ranges if r[0]]
         ends = [r[1] for r in ranges if r[1]]
-        return (min(starts).isoformat(), max(ends).isoformat()) if starts and ends else None
+        if not starts or not ends:
+            return None
+        start, end = min(starts), min(max(ends), get_data_as_of())
+        return (start.isoformat(), end.isoformat()) if start <= end else None
     except Exception:
         return None

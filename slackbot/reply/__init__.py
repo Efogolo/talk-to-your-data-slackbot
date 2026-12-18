@@ -12,6 +12,8 @@ import pandas as pd
 from slackbot.catalog import get_metric
 
 FAILURE_TEXT = "I couldn't get a reliable answer to that."
+VERIFIED = "✓ verified"
+NEW = "◇ new"
 
 
 def format_value(value: float, unit: str) -> str:
@@ -46,21 +48,22 @@ def format_answer(
     metric_id: str,
     value: Optional[float] = None,
     table: Optional[pd.DataFrame] = None,
-    window: Optional[tuple[str, str]] = None,
+    data_as_of: Optional[str] = None,
     period_text: Optional[str] = None,
     notes: tuple[str, ...] = (),
+    verified: bool = False,
 ) -> str:
-    """Turn a passing number or table into one Slack message."""
+    """The full Slack answer: title and marker, number or list, definition, period, data as of."""
     m = get_metric(metric_id)
+    marker = VERIFIED if verified else NEW
     if table is not None:
-        body = f"*{m.title}*\n{format_table(table, m.unit, m.group_columns)}"
+        head = f"*{m.title}*  {marker}\n{format_table(table, m.unit, m.group_columns)}"
     else:
-        body = f"*{m.title}*: {format_value(value, m.unit)}"
-    lines = [body]
-    if period_text:
-        lines.append(f"Period: {period_text}")
-    if window:
-        lines.append(f"Data as of {window[1]} (covers {window[0]} to {window[1]})")
+        head = f"*{m.title}*  {marker}\n{format_value(value, m.unit)}"
+    lines = [head, f"What this measures: {m.description}"]
+    lines.append(f"Period: {period_text}" if period_text else "Period: all data")
+    if data_as_of:
+        lines.append(f"Data as of {data_as_of}")
     lines.extend(f"_{n}_" for n in notes)
     return "\n".join(lines)
 
