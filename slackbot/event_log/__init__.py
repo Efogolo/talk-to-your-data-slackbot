@@ -15,7 +15,7 @@ LOG_DIR = Path("logs")
 
 def log_question(
     question: str,
-    metric: str,
+    metric: Optional[str],
     generated_code: Optional[str],
     outcome: str,
     error: Optional[str] = None,

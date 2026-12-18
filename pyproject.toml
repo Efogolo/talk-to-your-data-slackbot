@@ -18,6 +18,7 @@ pandasai = "^3.0.0"
 pandasai-litellm = "^0.0.1"
 pandasai-sql = "^0.1.7"
 slack-bolt = "^1.18.0"
+litellm = ">=1.61.20,<2.0.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"

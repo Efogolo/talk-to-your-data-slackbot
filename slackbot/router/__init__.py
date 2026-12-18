@@ -17,9 +17,17 @@ class Route:
     metric_id: str
     datasets: tuple[str, ...]
     definition: str
+    output_instruction: str = ""
+    result_kind: str = "number"
 
 
 def route(metric_id: str) -> Route:
     """Look up datasets and definition for a metric id (KeyError if unknown)."""
     m = get_metric(metric_id)
-    return Route(metric_id=m.id, datasets=m.datasets, definition=m.definition)
+    return Route(
+        metric_id=m.id,
+        datasets=m.datasets,
+        definition=m.definition,
+        output_instruction=m.output_instruction,
+        result_kind=m.result_kind,
+    )

@@ -11,7 +11,7 @@ def main() -> None:
     from slackbot import orchestrator, reasoning, slack_app
 
     reasoning.rebuild_schemas()
-    slack_app.start(orchestrator.answer)
+    slack_app.start(orchestrator.handle)
 
 
 if __name__ == "__main__":

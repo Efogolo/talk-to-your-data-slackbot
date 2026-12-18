@@ -39,7 +39,7 @@ Tests: catalog load, router lookup, orchestrator with reasoning mocked. Manual c
 
 Tests: pass, out of range, empty, row-level payload, non-SELECT SQL.
 
-## [ ] Phase 3: Understand
+## [x] Phase 3: Understand
 
 `slackbot/understand/` replaces the hardcoded metric. A separate LiteLLM call (not PandasAI) at `temperature=0`, with structured output limited to the catalog metric ids plus `clarify`, `decline` and `list_as_count`. It returns a metric id plus validated `allowed_parameters` (period, breakdown). Tables and definitions still come from the router.
 

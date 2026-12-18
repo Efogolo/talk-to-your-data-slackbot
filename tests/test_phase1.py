@@ -39,7 +39,7 @@ def test_router_lookup():
 def test_prompt_uses_catalog_definition():
     p = reasoning.build_prompt(router.route("trial_conversion_rate"))
     assert catalog.get_metric("trial_conversion_rate").definition in p
-    assert p.endswith("as a percentage.")
+    assert "the conversion rate as a percentage." in p
 
 
 @pytest.fixture
@@ -48,18 +48,31 @@ def log_to_tmp(monkeypatch, tmp_path):
     monkeypatch.setattr(
         event_log, "log_question", lambda q, m, c, o, e=None: real(q, m, c, o, e, log_dir=tmp_path)
     )
+    monkeypatch.setattr(orchestrator.data_window, "get_window", lambda m: ("2026-01-01", "2026-03-31"))
     return tmp_path / "questions.jsonl"
 
 
+Q1 = lambda q, p: {"action": "trial_conversion_rate", "candidates": [], "period": None, "breakdown": None}  # noqa: E731
+
+
+def run_q(matcher=Q1, question="anything", pending=None):
+    out = []
+    new = orchestrator.handle(question, out.append, pending, matcher)
+    return out, new
+
+
 def test_orchestrator_answer(monkeypatch, log_to_tmp):
-    monkeypatch.setattr(reasoning, "run", lambda r: ReasoningResult(True, 41.26, 'execute_sql_query("SELECT 1")'))
-    assert "41.3%" in orchestrator.answer("anything at all")
+    monkeypatch.setattr(reasoning, "run", lambda r, p=None: ReasoningResult(True, 41.26, 'execute_sql_query("SELECT 1")'))
+    out, _ = run_q()
+    assert out[0] == "Working on it..."
+    assert "41.3%" in out[1] and "Data as of 2026-03-31" in out[1]
     assert json.loads(log_to_tmp.read_text())["outcome"] == "answer"
 
 
 def test_orchestrator_failure_and_log(monkeypatch, log_to_tmp):
-    monkeypatch.setattr(reasoning, "run", lambda r: ReasoningResult(False, None, "code", "boom"))
-    assert orchestrator.answer("q") == "I couldn't get a reliable answer to that."
+    monkeypatch.setattr(reasoning, "run", lambda r, p=None: ReasoningResult(False, None, "code", "boom"))
+    out, _ = run_q()
+    assert out[-1] == "I couldn't get a reliable answer to that."
     line = json.loads(log_to_tmp.read_text())
     assert line["outcome"] == "failure" and line["metric"] == "trial_conversion_rate"
     assert line["generated_code"] == "code"

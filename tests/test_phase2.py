@@ -27,7 +27,7 @@ def test_out_of_range(value):
 
 
 def test_open_ended_range():
-    assert checks.check("trials_started", res(10**9)).passed
+    assert checks.check("users_canceled", res(10**9)).passed
 
 
 @pytest.mark.parametrize("value", [None, "", "  ", float("nan")])
@@ -75,7 +75,9 @@ def test_quoted_keyword_in_select_is_fine():
 def test_orchestrator_rejects_and_logs(monkeypatch, tmp_path):
     real = event_log.log_question
     monkeypatch.setattr(event_log, "log_question", lambda q, m, c, o, e=None: real(q, m, c, o, e, log_dir=tmp_path))
-    monkeypatch.setattr(reasoning, "run", lambda r: res(250))
-    assert orchestrator.answer("q") == "I couldn't get a reliable answer to that."
+    monkeypatch.setattr(reasoning, "run", lambda r, p=None: res(250))
+    out = []
+    orchestrator.handle("q", out.append, None, lambda q, p: {"action": M, "candidates": [], "period": None, "breakdown": None})
+    assert out[-1] == "I couldn't get a reliable answer to that."
     line = json.loads((tmp_path / "questions.jsonl").read_text())
     assert line["outcome"] == "failure" and "out_of_range" in line["error"]

@@ -26,6 +26,21 @@ class Metric:
     allowed_parameters: tuple[str, ...] = ()
     date_columns: dict[str, str] = field(default_factory=dict)
     phrasings: tuple[str, ...] = ()
+    allowed_breakdowns: tuple[str, ...] = ()
+    period_grains: tuple[str, ...] = ()
+    result_kind: str = "number"  # "number" or "table"
+    unit: str = "count"  # "percent", "count" or "usd"
+    output_instruction: str = ""
+
+    @property
+    def title(self) -> str:
+        """Short display name derived from the id, e.g. 'Revenue by plan'."""
+        return self.id.replace("_", " ").capitalize()
+
+    @property
+    def group_columns(self) -> tuple[str, ...]:
+        """Label columns a table result may have: allowed breakdowns and period grains."""
+        return self.allowed_breakdowns + self.period_grains
 
 
 def _load_all(path: Path = CATALOG_PATH) -> dict[str, Metric]:
@@ -41,6 +56,11 @@ def _load_all(path: Path = CATALOG_PATH) -> dict[str, Metric]:
             allowed_parameters=tuple(m.get("allowed_parameters", ())),
             date_columns=dict(m.get("date_columns", {})),
             phrasings=tuple(m.get("phrasings", ())),
+            allowed_breakdowns=tuple(m.get("allowed_breakdowns", ())),
+            period_grains=tuple(m.get("period_grains", ())),
+            result_kind=m.get("result_kind", "number"),
+            unit=m.get("unit", "count"),
+            output_instruction=" ".join(m.get("output_instruction", "").split()),
         )
         for mid, m in raw.items()
     }
@@ -57,3 +77,8 @@ def get_metric(metric_id: str, path: Path = CATALOG_PATH) -> Metric:
 def dataset_names() -> tuple[str, ...]:
     """Every dataset any catalog metric needs, sorted."""
     return tuple(sorted({d for m in _load_all().values() for d in m.datasets}))
+
+
+def all_metrics() -> dict[str, Metric]:
+    """Every catalog metric, keyed by id."""
+    return _load_all()

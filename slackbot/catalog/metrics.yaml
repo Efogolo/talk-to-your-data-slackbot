@@ -15,6 +15,9 @@ metrics:
     allowed_parameters: [period]
     date_columns:
       trials: started_at
+    result_kind: number
+    unit: percent
+    output_instruction: Return a single number, the conversion rate as a percentage.
     phrasings:
       - What's our trial conversion rate?
       - What share of trials convert?
@@ -27,6 +30,12 @@ metrics:
     allowed_parameters: [period]
     date_columns:
       trials: started_at
+    result_kind: table
+    unit: count
+    period_grains: [month]
+    output_instruction: >
+      Return a table with exactly two columns, month (YYYY-MM) and trials
+      (number of trials started), one row per month.
     phrasings:
       - How many trials started each month?
 
@@ -41,6 +50,11 @@ metrics:
     allowed_breakdowns: [plan]
     date_columns:
       payments: payment_date
+    result_kind: table
+    unit: usd
+    output_instruction: >
+      Return a table with exactly two columns, plan and revenue_usd,
+      one row per plan.
     phrasings:
       - How much revenue has each plan brought in?
 
@@ -54,5 +68,8 @@ metrics:
     allowed_parameters: [period]
     date_columns:
       subscriptions: end_date
+    result_kind: number
+    unit: count
+    output_instruction: Return a single number, the count of users.
     phrasings:
       - How many users canceled last month?

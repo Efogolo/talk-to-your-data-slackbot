@@ -27,9 +27,13 @@ class ReasoningResult:
     error: Optional[str] = None
 
 
-def build_prompt(route: Route) -> str:
-    """Catalog definition plus the output instruction (Phase 1: a percentage)."""
-    return f"{route.definition} Return the conversion rate as a percentage."
+def build_prompt(route: Route, parameters: Optional[dict] = None) -> str:
+    """Catalog definition, the catalog's output instruction, and any validated parameters."""
+    parts = [route.definition, route.output_instruction, "Return aggregates only: no ID columns and no individual rows."]
+    period = (parameters or {}).get("period")
+    if period:
+        parts.append(f"Restrict to this period: {period}.")
+    return " ".join(p for p in parts if p)
 
 
 SECRET_ENV_VARS = ("DB_PASS", "OPENAI_API_KEY", "SLACK_BOT_TOKEN", "SLACK_APP_TOKEN")
@@ -93,7 +97,7 @@ def _load_datasets(names: tuple[str, ...]) -> list:
     return frames
 
 
-def run(route: Route) -> ReasoningResult:
+def run(route: Route, parameters: Optional[dict] = None) -> ReasoningResult:
     """Ask PandasAI the routed question with a fresh Agent; return a structured result."""
     agent = None
     try:
@@ -103,7 +107,7 @@ def run(route: Route) -> ReasoningResult:
 
         pai.config.set({"llm": LiteLLM(model=MODEL, temperature=0)})
         agent = Agent(_load_datasets(route.datasets))
-        response = agent.chat(build_prompt(route))
+        response = agent.chat(build_prompt(route, parameters))
         code = getattr(agent, "last_code_executed", None)
         if getattr(response, "type", None) == "error":
             return ReasoningResult(False, generated_code=code, error=scrub(str(response.value)))
