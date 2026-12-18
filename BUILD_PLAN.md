@@ -33,7 +33,7 @@ A mention in a channel runs one hardcoded metric (`trial_conversion_rate`) and p
 
 Tests: catalog load, router lookup, orchestrator with reasoning mocked. Manual check: mention the bot, confirm a number lands in the thread, and that a PandasAI error produces the failure line, not a traceback.
 
-## [ ] Phase 2: Checks
+## [x] Phase 2: Checks
 
 `slackbot/checks/` runs before any reasoning result is posted. Reject an error payload, an empty result, a value outside the catalog's `valid_range`, anything that looks like rows or user IDs (a dataframe, a list, or text containing `user_id`), and generated code whose SQL is not a read-only `SELECT`. A rejection uses the failure reply. Step 1 early replies, once they exist, skip this gate.
 

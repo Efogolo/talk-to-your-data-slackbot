@@ -34,7 +34,7 @@ SELECT
 FROM trials;
 ```
 
-**Correct answer:** ___ % (___ of ___ finished trials, trials started ___ to ___)
+**Correct answer:** 50.0% (828 of 1,655 finished trials converted, 50.03% unrounded; trials started 2026-08-01 to 2026-09-24)
 
 ---
 

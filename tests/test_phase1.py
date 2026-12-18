@@ -52,7 +52,7 @@ def log_to_tmp(monkeypatch, tmp_path):
 
 
 def test_orchestrator_answer(monkeypatch, log_to_tmp):
-    monkeypatch.setattr(reasoning, "run", lambda r: ReasoningResult(True, 41.26, "SELECT 1"))
+    monkeypatch.setattr(reasoning, "run", lambda r: ReasoningResult(True, 41.26, 'execute_sql_query("SELECT 1")'))
     assert "41.3%" in orchestrator.answer("anything at all")
     assert json.loads(log_to_tmp.read_text())["outcome"] == "answer"
 
@@ -63,7 +63,7 @@ def test_orchestrator_failure_and_log(monkeypatch, log_to_tmp):
     line = json.loads(log_to_tmp.read_text())
     assert line["outcome"] == "failure" and line["metric"] == "trial_conversion_rate"
     assert line["generated_code"] == "code"
-    assert line["error"] == "boom"
+    assert "boom" in line["error"]
 
 
 def test_reasoning_never_raises(monkeypatch):
