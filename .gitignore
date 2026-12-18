@@ -1,0 +1,22 @@
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+
+# PandasAI (schema.yaml files contain the DB password)
+datasets/
+exports/
+pandasai.log
+
+# Local runtime data
+/logs/
+/cache/

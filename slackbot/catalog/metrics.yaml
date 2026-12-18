@@ -1,0 +1,58 @@
+# Metric catalog: the single source of truth for business definitions.
+# DRAFT: confirm each definition before building on it.
+# Each metric: description (plain English, shown to users), datasets it needs,
+# definition (passed to PandasAI), valid_range (used by result checks),
+# and example phrasings (used to test matching in step 1).
+
+metrics:
+  trial_conversion_rate:
+    description: Share of finished trials that converted to a paid subscription
+    datasets: [trials]
+    definition: >
+      Count trials, not users. Only finished trials count (outcome is
+      'converted' or 'canceled'). Rate = converted / finished, as a percentage.
+    valid_range: [0, 100]
+    allowed_parameters: [period]
+    date_columns:
+      trials: started_at
+    phrasings:
+      - What's our trial conversion rate?
+      - What share of trials convert?
+
+  trials_started:
+    description: Number of trials started, by month
+    datasets: [trials]
+    definition: Count of trials by calendar month of started_at.
+    valid_range: [0, null]
+    allowed_parameters: [period]
+    date_columns:
+      trials: started_at
+    phrasings:
+      - How many trials started each month?
+
+  revenue_by_plan:
+    description: Total payment revenue in USD, by subscription plan
+    datasets: [payments, subscriptions]
+    definition: >
+      Sum of payments.amount_usd, joined to subscriptions on subscription_id,
+      grouped by subscriptions.plan.
+    valid_range: [0, null]
+    allowed_parameters: [period, breakdown]
+    allowed_breakdowns: [plan]
+    date_columns:
+      payments: payment_date
+    phrasings:
+      - How much revenue has each plan brought in?
+
+  users_canceled:
+    description: Number of users whose subscription was canceled in a period
+    datasets: [subscriptions]
+    definition: >
+      Count of distinct user_id with status 'canceled' and end_date in the period.
+      "Last month" means the most recent full month in the data.
+    valid_range: [0, null]
+    allowed_parameters: [period]
+    date_columns:
+      subscriptions: end_date
+    phrasings:
+      - How many users canceled last month?
