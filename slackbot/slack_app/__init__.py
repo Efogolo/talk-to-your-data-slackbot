@@ -15,7 +15,7 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 from slackbot.understand import Pending
 
 MENTION = re.compile(r"<@[A-Z0-9]+>")
-Handler = Callable[[str, Callable[[str], None], Optional[Pending]], Optional[Pending]]
+Handler = Callable[..., Optional[Pending]]  # (question, post, pending, user_id=, thread_id=)
 
 
 def strip_mention(text: str) -> str:
@@ -49,7 +49,10 @@ def build_app(handle: Handler) -> App:
         key = (event["channel"], thread)
         pending = waiting.pop(key, None)
         question = strip_mention(event.get("text", ""))
-        new_pending = handle(question, lambda text: say(text=text, thread_ts=thread), pending)
+        new_pending = handle(
+            question, lambda text: say(text=text, thread_ts=thread), pending,
+            user_id=event.get("user"), thread_id=thread,
+        )
         if new_pending:
             waiting[key] = new_pending
 

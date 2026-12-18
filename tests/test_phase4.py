@@ -18,8 +18,6 @@ def matcher(metric, period=None):
 def env(monkeypatch, tmp_path):
     from slackbot import event_log
 
-    real = event_log.log_question
-    monkeypatch.setattr(event_log, "log_question", lambda q, m, c, o, e=None: real(q, m, c, o, e, log_dir=tmp_path / "logs"))
     monkeypatch.setattr(orchestrator.data_window, "get_window", lambda mid: ("2024-01-02", "2026-08-20"))
     calls = []
 

@@ -73,8 +73,6 @@ def test_quoted_keyword_in_select_is_fine():
 
 
 def test_orchestrator_rejects_and_logs(monkeypatch, tmp_path):
-    real = event_log.log_question
-    monkeypatch.setattr(event_log, "log_question", lambda q, m, c, o, e=None: real(q, m, c, o, e, log_dir=tmp_path))
     monkeypatch.setattr(reasoning, "run", lambda r, p=None: res(250))
     out = []
     orchestrator.handle("q", out.append, None, lambda q, p: {"action": M, "candidates": [], "period": None, "breakdown": None})

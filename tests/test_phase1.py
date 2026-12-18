@@ -44,10 +44,6 @@ def test_prompt_uses_catalog_definition():
 
 @pytest.fixture
 def log_to_tmp(monkeypatch, tmp_path):
-    real = event_log.log_question
-    monkeypatch.setattr(
-        event_log, "log_question", lambda q, m, c, o, e=None: real(q, m, c, o, e, log_dir=tmp_path)
-    )
     monkeypatch.setattr(orchestrator.data_window, "get_window", lambda m: ("2026-01-01", "2026-03-31"))
     return tmp_path / "questions.jsonl"
 

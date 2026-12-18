@@ -63,7 +63,7 @@ Marker: ✓ verified when the cached value matches `tests/expected_answers.yaml`
 
 `reply/` grows to the full answer: number, catalog description, time period, "data as of", marker. A chart only when the user asked for one.
 
-## [ ] Phase 5: Full logging
+## [x] Phase 5: Full logging
 
 Extend the event log to: question, user and thread IDs, matched metric and parameters, generated code, check results, cache hit or miss, outcome (answer, clarify, decline, list_as_count, failure). No tokens, no row dumps. The orchestrator calls the logger; packages don't write the log themselves.
 

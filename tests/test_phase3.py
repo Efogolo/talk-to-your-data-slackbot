@@ -86,8 +86,6 @@ def test_invalid_action_raises():
 
 @pytest.fixture
 def logs(monkeypatch, tmp_path):
-    real = event_log.log_question
-    monkeypatch.setattr(event_log, "log_question", lambda q, mm, c, o, e=None: real(q, mm, c, o, e, log_dir=tmp_path))
     monkeypatch.setattr(orchestrator.data_window, "get_window", lambda mid: ("2024-01-01", "2024-12-15"))
     return lambda: [json.loads(x) for x in (tmp_path / "questions.jsonl").read_text().splitlines()]
 

@@ -99,8 +99,6 @@ def test_users_canceled_definition_no_longer_defines_last_month():
 
 
 def test_orchestrator_outside_window_skips_pandasai(monkeypatch, tmp_path):
-    real = event_log.log_question
-    monkeypatch.setattr(event_log, "log_question", lambda q, m, c, o, e=None: real(q, m, c, o, e, log_dir=tmp_path))
     monkeypatch.setattr(orchestrator.data_window, "get_window", lambda mid: ("2024-01-02", "2024-12-15"))
     monkeypatch.setattr(reasoning, "run", lambda *a: pytest.fail("PandasAI must not run"))
     spec = {"kind": "month", "n": None, "month": "2026-08", "start": None, "end": None}
@@ -112,8 +110,6 @@ def test_orchestrator_outside_window_skips_pandasai(monkeypatch, tmp_path):
 
 
 def test_orchestrator_passes_explicit_dates_and_states_them(monkeypatch, tmp_path):
-    real = event_log.log_question
-    monkeypatch.setattr(event_log, "log_question", lambda q, m, c, o, e=None: real(q, m, c, o, e, log_dir=tmp_path))
     monkeypatch.setattr(orchestrator.data_window, "get_window", lambda mid: ("2024-01-02", "2024-12-15"))
     seen = {}
     monkeypatch.setattr(reasoning, "run", lambda rt, p=None: seen.update(p=p) or ReasoningResult(True, 55.5, 'execute_sql_query("SELECT 1")'))

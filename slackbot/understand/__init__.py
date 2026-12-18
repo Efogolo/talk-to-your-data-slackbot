@@ -190,7 +190,7 @@ def _understand(question: str, pending: Optional[Pending], matcher: Matcher) -> 
     if action == "list_as_count":
         mid = candidates[0] if candidates else COUNT_METRIC
         params, notes = _validate_parameters(metrics[mid], raw)
-        msg = f"I can share totals, not lists of users, so here's the count instead ({metrics[mid].title}). Working on it..."
+        msg = f"I can share totals, not lists of users, so here's the count instead ({metrics[mid].title})."
         return Understanding("list_as_count", mid, params, message=msg, notes=tuple(notes))
 
     if action == "clarify":

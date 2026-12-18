@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from slackbot.catalog import dataset_names
+from slackbot.redact import scrub
 from slackbot.router import Route
 
 ORG = "course"
@@ -42,18 +43,6 @@ def build_prompt(route: Route, parameters: Optional[dict] = None) -> str:
                 f"is between {start} and {end} (inclusive)."
             )
     return " ".join(p for p in parts if p)
-
-
-SECRET_ENV_VARS = ("DB_PASS", "OPENAI_API_KEY", "SLACK_BOT_TOKEN", "SLACK_APP_TOKEN")
-
-
-def scrub(text: str) -> str:
-    """Replace any secret value from the environment with ***."""
-    for var in SECRET_ENV_VARS:
-        secret = os.environ.get(var)
-        if secret:
-            text = text.replace(secret, "***")
-    return text
 
 
 def _create_dataset(name: str):
