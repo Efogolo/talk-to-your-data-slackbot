@@ -114,10 +114,7 @@ def test_no_tokens_or_rows_in_the_log(run, monkeypatch, tmp_path):
     ask(matcher("trial_conversion_rate"))
     text = (tmp_path / "questions.jsonl").read_text()
     assert "supersecret" not in text and "hunter2" not in text and "xoxb-123" not in text and "***" in text
-    # a result table is never written to the log
-    set_result(ReasoningResult(True, pd.DataFrame({"plan": ["annual", "monthly"], "revenue_usd": [622900.0, 1453128.0]}), SQL))
-    ask(matcher("revenue_by_plan"))
-    assert "622900" not in (tmp_path / "questions.jsonl").read_text()
+    # a table is logged only as grouped totals, never as rows (see test_phase6)
 
 
 def test_logger_stubs_objects_and_rejects_unknown_outcome(tmp_path):

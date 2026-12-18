@@ -1,8 +1,9 @@
 """Log (shared).
 
-Records every question as one JSON line under logs/: who asked, the matched
+Records every question as one JSON line under logs/ (each with a question_id), and
+feedback as separate lines pointing at that id: who asked, the matched
 metric and parameters, generated code, check results, cache hit or miss, the
-outcome and any error. Reviewed on the back end; failures become new tests.
+outcome, the answer value (a number or grouped totals) and any error. Reviewed on the back end; failures become new tests.
 Never logs tokens or row data. Only the orchestrator calls it.
 """
 from __future__ import annotations
@@ -18,9 +19,10 @@ from slackbot.redact import scrub
 LOG_DIR = Path("logs")
 LOG_FILE = "questions.jsonl"
 OUTCOMES = ("answer", "clarify", "decline", "list_as_count", "failure")
+RATINGS = ("up", "down")
 FIELDS = (
-    "question", "user_id", "thread_id", "metric", "parameters", "resolved_period",
-    "generated_code", "checks", "cache", "outcome", "error",
+    "question_id", "question", "user_id", "thread_id", "metric", "parameters", "resolved_period",
+    "generated_code", "checks", "cache", "answer", "outcome", "error",
 )
 log = logging.getLogger(__name__)
 
@@ -42,7 +44,24 @@ def log_question(entry: dict, log_dir: Optional[Path] = None) -> None:
     """Append one JSON line for a question. Unknown keys are ignored; logging never raises."""
     if entry.get("outcome") not in OUTCOMES:
         raise ValueError(f"unknown outcome: {entry.get('outcome')!r}")
-    line = {"ts": datetime.now(timezone.utc).isoformat(), **{f: _clean(entry.get(f)) for f in FIELDS}}
+    _write({"event": "question", **{f: _clean(entry.get(f)) for f in FIELDS}}, log_dir)
+
+
+def log_feedback(
+    question_id: str, user_id: Optional[str], rating: str, thread_id: Optional[str] = None,
+    log_dir: Optional[Path] = None,
+) -> None:
+    """Append a separate feedback line that points at one answer by question_id."""
+    if rating not in RATINGS:
+        raise ValueError(f"unknown rating: {rating!r}")
+    _write({
+        "event": "feedback", "question_id": _clean(question_id), "user_id": _clean(user_id),
+        "thread_id": _clean(thread_id), "rating": rating,
+    }, log_dir)
+
+
+def _write(line: dict, log_dir: Optional[Path]) -> None:
+    line = {"ts": datetime.now(timezone.utc).isoformat(), **line}
     folder = log_dir or LOG_DIR
     try:
         folder.mkdir(parents=True, exist_ok=True)
