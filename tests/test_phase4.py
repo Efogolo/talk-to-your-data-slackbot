@@ -122,11 +122,11 @@ def test_q2_table_verified_within_tolerance_and_group_set(env):
     assert "◇ new" in ask("revenue_by_plan")[-1]
 
 
-def test_todo_entry_never_verifies_and_other_periods_are_new(env):
+def test_wrong_value_and_other_periods_are_new(env):
     _, fake = env
     fake(ReasoningResult(True, 87, SQL))
     aug = {**ALL, "kind": "month", "month": "2026-08"}
-    assert "◇ new" in ask("users_canceled", period=aug)[-1]  # expected value is still a TODO
+    assert "◇ new" in ask("users_canceled", period=aug)[-1]  # 87 is not the expected 376
     fake(ReasoningResult(True, 50.03, SQL))
     june = {**ALL, "kind": "month", "month": "2026-06"}
     assert "◇ new" in ask("trial_conversion_rate", period=june)[-1]  # right number, but not the all-time period
@@ -136,7 +136,7 @@ def test_expected_answers_file_parses_with_known_values():
     entries = {(e["metric"], str(e["period"])): e for e in cache._load_expected(cache.EXPECTED_PATH)}
     assert entries[("trial_conversion_rate", "all_time")]["value"] == 50.03
     assert entries[("revenue_by_plan", "all_time")]["groups"] == {"annual": 622900.0, "monthly": 1453128.0}
-    assert entries[("users_canceled", "2026-08-01..2026-08-31")]["value"] is None
+    assert entries[("users_canceled", "2026-08-01..2026-08-31")]["value"] == 376
 
 
 # ---- full reply ----------------------------------------------------------
@@ -165,3 +165,10 @@ def test_reply_marker_and_period_for_filtered_period(env):
 def test_reply_format_answer_marker():
     assert "◇ new" in reply.format_answer("trial_conversion_rate", 1.0)
     assert "✓ verified" in reply.format_answer("trial_conversion_rate", 1.0, verified=True)
+
+
+def test_date_object_labels_become_year_month():
+    import datetime
+
+    df = pd.DataFrame({"month": [datetime.date(2026, 8, 1), datetime.date(2026, 9, 1)], "trials": [1180, 893]})
+    assert list(Entry.new(None, df).table["month"]) == ["2026-08", "2026-09"]

@@ -71,7 +71,7 @@ Extend the event log to: question, user and thread IDs, matched metric and param
 
 Add thumbs up / thumbs down buttons on each posted answer. The handler writes the feedback to the event log against the thread and does not re-run the pipeline.
 
-## [ ] Phase 7: Scoring
+## [x] Phase 7: Scoring
 
 Run the five questions in `tests/test_questions.md` through the orchestrator directly (no Slack client). Report pass/fail for each: numbers within tolerance of `tests/expected_answers.yaml`, and the expected behaviour for clarify (Q3), list-as-count (Q4) and decline (Q5).
 

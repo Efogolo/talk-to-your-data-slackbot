@@ -44,8 +44,11 @@ metrics:
     unit: count
     period_grains: [month]
     output_instruction: >
-      Return a table with exactly two columns, month (YYYY-MM) and trials
-      (number of trials started), one row per month.
+      Return a table with exactly two columns, month and trials (number of
+      trials started), one row per calendar month. Build month with
+      date_trunc('month', started_at)::date and group by it. Do not use
+      TO_CHAR or any text formatting: the SQL layer drops the format and
+      would group by the full timestamp.
     phrasings:
       - How many trials started each month?
 

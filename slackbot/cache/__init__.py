@@ -38,6 +38,8 @@ class Entry:
             for col in table.columns:
                 if pd.api.types.is_datetime64_any_dtype(table[col]):
                     table[col] = table[col].dt.strftime("%Y-%m")
+                elif table[col].dtype == object and len(table) and table[col].map(lambda x: hasattr(x, "strftime")).all():
+                    table[col] = table[col].map(lambda x: x.strftime("%Y-%m"))  # date objects from SQL
             table = table.reset_index(drop=True)
         return Entry(value, table)
 

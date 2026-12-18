@@ -119,3 +119,8 @@ def test_orchestrator_passes_explicit_dates_and_states_them(monkeypatch, tmp_pat
                         lambda q, p: {"action": "trial_conversion_rate", "candidates": [], "period": spec, "breakdown": None})
     assert seen["p"] == {"period_start": "2024-12-01", "period_end": "2024-12-15"}
     assert "Period: 2024-12-01 to 2024-12-15 (2024-12)" in out[-1] and "only covers" in out[-1]
+
+
+def test_trials_started_prompt_steers_away_from_to_char():
+    prompt = reasoning.build_prompt(router.route("trials_started"), {})
+    assert "date_trunc('month', started_at)" in prompt and "Do not use TO_CHAR" in prompt

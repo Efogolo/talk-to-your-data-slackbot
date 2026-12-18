@@ -23,6 +23,14 @@ Fill in `.env` with your Slack tokens, OpenAI key and database credentials.
 poetry run slackbot
 ```
 
+## Score the bot
+
+Runs the five questions in `tests/test_questions.md` through the real matcher, database and PandasAI (no Slack), clears the cache first, and writes `tests/results.md`:
+
+```bash
+poetry run python -m slackbot.scoring
+```
+
 ## Clear the cache
 
 Run this when the data is refreshed:
