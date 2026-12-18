@@ -3,6 +3,8 @@
 # Each metric: description (plain English, shown to users), datasets it needs,
 # definition (passed to PandasAI), valid_range (used by result checks),
 # and example phrasings (used to test matching in step 1).
+# Time periods are resolved to explicit dates in code (slackbot/periods), anchored
+# to the latest date in the data, and passed to PandasAI as dates.
 
 metrics:
   trial_conversion_rate:
@@ -63,7 +65,6 @@ metrics:
     datasets: [subscriptions]
     definition: >
       Count of distinct user_id with status 'canceled' and end_date in the period.
-      "Last month" means the most recent full month in the data.
     valid_range: [0, null]
     allowed_parameters: [period]
     date_columns:

@@ -28,11 +28,19 @@ class ReasoningResult:
 
 
 def build_prompt(route: Route, parameters: Optional[dict] = None) -> str:
-    """Catalog definition, the catalog's output instruction, and any validated parameters."""
+    """Catalog definition, output instruction, and explicit period dates (if any).
+
+    `parameters` may hold period_start / period_end as ISO dates, already resolved
+    by code. The user's own words about the period never reach PandasAI.
+    """
     parts = [route.definition, route.output_instruction, "Return aggregates only: no ID columns and no individual rows."]
-    period = (parameters or {}).get("period")
-    if period:
-        parts.append(f"Restrict to this period: {period}.")
+    start, end = (parameters or {}).get("period_start"), (parameters or {}).get("period_end")
+    if start and end:
+        for table, column in route.date_columns:
+            parts.append(
+                f"Only include rows where the date part of {table}.{column} "
+                f"is between {start} and {end} (inclusive)."
+            )
     return " ".join(p for p in parts if p)
 
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-from slackbot import checks, data_window, event_log, reasoning, reply, router, understand
+from slackbot import checks, data_window, event_log, periods, reasoning, reply, router, understand
 from slackbot.understand import Pending, Understanding
 
 WORKING = "Working on it..."
@@ -19,16 +19,28 @@ def _fail(question: str, metric: Optional[str], code: Optional[str], reason: str
 
 
 def _answer(question: str, u: Understanding, post: Callable[[str], None]) -> None:
-    """Route -> PandasAI -> checks -> reply for a matched metric."""
-    result = reasoning.run(router.route(u.metric_id), u.parameters)
+    """Resolve period -> route -> PandasAI -> checks -> reply for a matched metric."""
+    window = data_window.get_window(u.metric_id)
+    try:
+        period = periods.resolve(u.parameters.get("period") or {"kind": "all_time"}, window)
+    except periods.OutsideWindow as exc:
+        post(
+            f"I don't have data for {exc.requested[0]} to {exc.requested[1]}. "
+            f"The data only covers {exc.window[0]} to {exc.window[1]}."
+        )
+        return event_log.log_question(question, u.metric_id, None, "decline", "period_outside_data_window")
+    except periods.PeriodError as exc:  # e.g. window unknown for a relative period
+        return _fail(question, u.metric_id, None, f"period_unresolved: {exc}", post)
+
+    params = {"period_start": period.start.isoformat(), "period_end": period.end.isoformat()} if period.filtered else {}
+    result = reasoning.run(router.route(u.metric_id), params)
     verdict = checks.check(u.metric_id, result)
     if not verdict.passed:
         detail = f" ({result.error})" if result.error else ""
         return _fail(question, u.metric_id, result.generated_code, f"check_failed:{verdict.reason}{detail}", post)
-    text = reply.format_answer(
-        u.metric_id, verdict.value, verdict.table, data_window.get_window(u.metric_id), u.parameters, u.notes
-    )
-    post(text)
+    notes = u.notes + ((period.note,) if period.note else ())
+    period_text = period.text if period.filtered else None
+    post(reply.format_answer(u.metric_id, verdict.value, verdict.table, window, period_text, notes))
     event_log.log_question(question, u.metric_id, result.generated_code, "answer", None)
 
 

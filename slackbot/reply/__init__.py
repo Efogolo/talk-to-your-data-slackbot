@@ -47,7 +47,7 @@ def format_answer(
     value: Optional[float] = None,
     table: Optional[pd.DataFrame] = None,
     window: Optional[tuple[str, str]] = None,
-    parameters: Optional[dict] = None,
+    period_text: Optional[str] = None,
     notes: tuple[str, ...] = (),
 ) -> str:
     """Turn a passing number or table into one Slack message."""
@@ -57,9 +57,8 @@ def format_answer(
     else:
         body = f"*{m.title}*: {format_value(value, m.unit)}"
     lines = [body]
-    period = (parameters or {}).get("period")
-    if period:
-        lines.append(f"Period: {period}")
+    if period_text:
+        lines.append(f"Period: {period_text}")
     if window:
         lines.append(f"Data as of {window[1]} (covers {window[0]} to {window[1]})")
     lines.extend(f"_{n}_" for n in notes)

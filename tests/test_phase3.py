@@ -12,8 +12,15 @@ from slackbot.understand import Pending, understand
 SQL = 'df = execute_sql_query("SELECT s.plan, SUM(p.amount_usd) FROM payments p JOIN subscriptions s ON 1=1 GROUP BY s.plan")'
 
 
+ALL = {"kind": "all_time", "n": None, "month": None, "start": None, "end": None}
+
+
+def per(kind, **kw):
+    return {**ALL, "kind": kind, **kw}
+
+
 def m(action, candidates=(), period=None, breakdown=None):
-    return lambda q, p: {"action": action, "candidates": list(candidates), "period": period, "breakdown": breakdown}
+    return lambda q, p: {"action": action, "candidates": list(candidates), "period": period or ALL, "breakdown": breakdown}
 
 
 # ---- understand ----------------------------------------------------------
@@ -48,9 +55,9 @@ def test_related_not_in_catalog_offers_closest():
 
 
 def test_q4_list_request_becomes_count():
-    u = understand("Which users canceled last month?", matcher=m("list_as_count", ["users_canceled"], "last month"))
+    u = understand("Which users canceled last month?", matcher=m("list_as_count", ["users_canceled"], per("last_full_month")))
     assert u.action == "list_as_count" and u.metric_id == "users_canceled"
-    assert u.parameters == {"period": "last month"} and "not lists" in u.message
+    assert u.parameters == {"period": {"kind": "last_full_month"}} and "not lists" in u.message
 
 
 def test_q5_decline_mentions_what_is_available():
@@ -59,10 +66,15 @@ def test_q5_decline_mentions_what_is_available():
 
 
 def test_parameters_validated():
-    u = understand("q", matcher=m("revenue_by_plan", breakdown="country", period="x; DROP TABLE"))
-    assert u.parameters == {} and len(u.notes) == 2
-    ok = understand("q", matcher=m("revenue_by_plan", breakdown="Plan", period="2025"))
-    assert ok.parameters == {"period": "2025", "breakdown": "plan"}
+    u = understand("q", matcher=m("revenue_by_plan", breakdown="country"))
+    assert u.parameters == {} and len(u.notes) == 1
+    ok = understand("q", matcher=m("revenue_by_plan", breakdown="Plan", period=per("month", month="2025-03")))
+    assert ok.parameters == {"period": {"kind": "month", "month": "2025-03"}, "breakdown": "plan"}
+
+
+def test_malformed_period_declines_instead_of_guessing():
+    u = understand("q", matcher=m("users_canceled", period=per("month", month="last march")))
+    assert u.action == "decline" and "time period" in u.message
 
 
 def test_invalid_action_raises():
@@ -76,7 +88,7 @@ def test_invalid_action_raises():
 def logs(monkeypatch, tmp_path):
     real = event_log.log_question
     monkeypatch.setattr(event_log, "log_question", lambda q, mm, c, o, e=None: real(q, mm, c, o, e, log_dir=tmp_path))
-    monkeypatch.setattr(orchestrator.data_window, "get_window", lambda mid: ("2024-01-01", "2024-12-31"))
+    monkeypatch.setattr(orchestrator.data_window, "get_window", lambda mid: ("2024-01-01", "2024-12-15"))
     return lambda: [json.loads(x) for x in (tmp_path / "questions.jsonl").read_text().splitlines()]
 
 
@@ -99,9 +111,10 @@ def test_list_as_count_runs_users_canceled(monkeypatch, logs):
     seen = {}
     monkeypatch.setattr(reasoning, "run", lambda r, p=None: seen.update(metric=r.metric_id, params=p) or ReasoningResult(True, 87, SQL))
     out = []
-    orchestrator.handle("who canceled?", out.append, None, m("list_as_count", ["users_canceled"], "last month"))
-    assert seen == {"metric": "users_canceled", "params": {"period": "last month"}}
-    assert "not lists" in out[0] and "87" in out[1] and "Period: last month" in out[1]
+    orchestrator.handle("who canceled?", out.append, None, m("list_as_count", ["users_canceled"], per("last_full_month")))
+    assert seen == {"metric": "users_canceled", "params": {"period_start": "2024-11-01", "period_end": "2024-11-30"}}
+    assert "not lists" in out[0] and "87" in out[1]
+    assert "Period: 2024-11-01 to 2024-11-30 (last full month)" in out[1]
 
 
 def test_unexpected_exception_becomes_failure_reply(logs):

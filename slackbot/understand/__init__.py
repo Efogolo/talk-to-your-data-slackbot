@@ -11,16 +11,15 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from slackbot.catalog import Metric, all_metrics
+from slackbot.periods import KINDS, PeriodError, normalize
 
 MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 SPECIAL = ("clarify", "decline", "list_as_count")
 COUNT_METRIC = "users_canceled"  # a list request about users becomes this count
-PERIOD_RE = re.compile(r"^[A-Za-z0-9 ,/\-]{1,40}$")
 
 DATA_HINT = (
     "The database has five tables: users (country, device type, sign-up date), "
@@ -55,6 +54,18 @@ Matcher = Callable[[str, Optional[Pending]], dict]
 
 def _response_schema(ids: list[str]) -> dict:
     nullable_str = {"type": ["string", "null"]}
+    period = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["kind", "n", "month", "start", "end"],
+        "properties": {
+            "kind": {"type": "string", "enum": list(KINDS)},
+            "n": {"type": ["integer", "null"]},
+            "month": nullable_str,
+            "start": nullable_str,
+            "end": nullable_str,
+        },
+    }
     return {
         "name": "match",
         "strict": True,
@@ -65,7 +76,7 @@ def _response_schema(ids: list[str]) -> dict:
             "properties": {
                 "action": {"type": "string", "enum": ids + list(SPECIAL)},
                 "candidates": {"type": "array", "items": {"type": "string", "enum": ids}},
-                "period": nullable_str,
+                "period": period,
                 "breakdown": nullable_str,
             },
         },
@@ -85,7 +96,10 @@ def _system_prompt(metrics: dict[str, Metric]) -> str:
         "Use 'decline' when the question needs data that does not exist in the tables. "
         "Use 'list_as_count' when the user asks for a list of users or records "
         "(put the metric that counts them in candidates). "
-        "period: the time period asked for, in the user's words, or null. "
+        "period: the time period asked for, as structured data. kind is all_time (no period "
+        "mentioned), last_full_month (\"last month\"), last_n_days (set n), month (set month as "
+        "YYYY-MM) or date_range (set start and end as YYYY-MM-DD). Leave unused fields null. "
+        "Never compute dates from today; only copy dates the user wrote. "
         "breakdown: the grouping asked for (e.g. plan, country), or null. "
         "Reply with JSON only."
     )
@@ -121,18 +135,25 @@ def _validate_parameters(metric: Metric, raw: dict) -> tuple[dict, list[str]]:
     """Keep only allowed, well-formed parameters; say what was dropped."""
     params: dict = {}
     notes: list[str] = []
-    period, breakdown = raw.get("period"), raw.get("breakdown")
-    if period:
-        if "period" in metric.allowed_parameters and PERIOD_RE.match(period):
-            params["period"] = period.strip()
+    breakdown = raw.get("breakdown")
+    spec = normalize(raw.get("period"))  # raises PeriodError on a malformed period
+    if spec["kind"] != "all_time":
+        if "period" in metric.allowed_parameters:
+            params["period"] = spec
         else:
-            notes.append(f"I ignored the period \"{period[:40]}\" because I can't apply it to this metric.")
+            notes.append("I ignored the time period because I can't apply it to this metric.")
     if breakdown:
         if "breakdown" in metric.allowed_parameters and breakdown.lower() in metric.allowed_breakdowns:
             params["breakdown"] = breakdown.lower()
         elif breakdown.lower() not in metric.group_columns:  # inherent groupings need no note
             notes.append(f"I can't break this down by {breakdown[:40]}, so I ignored that.")
     return params, notes
+
+
+PERIOD_DECLINE = (
+    "I couldn't work out the time period you meant. Try something like "
+    "\"last full month\", \"last 30 days\", \"2026-08\" or \"2026-08-01 to 2026-08-31\"."
+)
 
 
 def _clarify(candidates: list[str], metrics: dict[str, Metric]) -> Understanding:
@@ -146,6 +167,13 @@ def understand(
     question: str, pending: Optional[Pending] = None, matcher: Matcher = llm_match
 ) -> Understanding:
     """Decide how to handle a question. With `pending`, this is the one clarification answer."""
+    try:
+        return _understand(question, pending, matcher)
+    except PeriodError:
+        return Understanding("decline", message=PERIOD_DECLINE)
+
+
+def _understand(question: str, pending: Optional[Pending], matcher: Matcher) -> Understanding:
     metrics = all_metrics()
     raw = matcher(question, pending)
     action = raw.get("action")

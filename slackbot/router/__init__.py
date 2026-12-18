@@ -19,6 +19,7 @@ class Route:
     definition: str
     output_instruction: str = ""
     result_kind: str = "number"
+    date_columns: tuple[tuple[str, str], ...] = ()
 
 
 def route(metric_id: str) -> Route:
@@ -30,4 +31,5 @@ def route(metric_id: str) -> Route:
         definition=m.definition,
         output_instruction=m.output_instruction,
         result_kind=m.result_kind,
+        date_columns=tuple(m.date_columns.items()),
     )
