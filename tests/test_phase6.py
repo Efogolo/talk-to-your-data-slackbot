@@ -7,7 +7,7 @@ import pytest
 
 from slackbot import event_log, orchestrator, reasoning
 from slackbot.reasoning import ReasoningResult
-from slackbot.slack_app import confirmation_blocks, feedback_blocks, parse_feedback_value, process_feedback
+from slackbot.slack_app import feedback_blocks, parse_feedback_value, process_feedback
 
 SQL = 'execute_sql_query("SELECT 1")'
 ALL = {"kind": "all_time", "n": None, "month": None, "start": None, "end": None}
@@ -170,14 +170,13 @@ def test_button_values_and_blocks():
     assert parse_feedback_value("garbage") is None and parse_feedback_value(f"{QID}:sideways") is None
 
 
-def test_click_logs_once_and_replaces_buttons_with_thanks():
+def test_click_logs_once_and_thanks_privately_leaving_buttons_in_place():
     got, respond, seen = [], Respond(), set()
     process_feedback(click("up"), respond, lambda *a, **k: got.append((a, k)), seen, threading.Lock())
     assert got == [((QID, "U2", "up"), {"thread_id": "111.0"})]
     (call,) = respond.calls
-    assert call["replace_original"] is True
-    assert [b["type"] for b in call["blocks"]] == ["section", "context"]
-    assert "Thanks for the feedback" in call["blocks"][-1]["elements"][0]["text"]
+    assert call["response_type"] == "ephemeral" and call["replace_original"] is False
+    assert "blocks" not in call and "Thanks for the feedback" in call["text"]
 
 
 def test_repeat_click_is_not_logged_twice_and_gets_a_quiet_note():
@@ -201,8 +200,3 @@ def test_malformed_button_value_is_ignored():
     got, respond = [], Respond()
     process_feedback(click(value="nonsense"), respond, lambda *a, **k: got.append(a), set(), threading.Lock())
     assert got == [] and respond.calls == []
-
-
-def test_confirmation_blocks_keep_the_answer():
-    out = confirmation_blocks(feedback_blocks("x", QID), "down")
-    assert out[0]["text"]["text"] == "x" and "👎" in out[-1]["elements"][0]["text"]

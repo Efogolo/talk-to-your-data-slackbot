@@ -25,12 +25,14 @@ answers:
   # users_canceled, 2026-08-01 to 2026-08-31: the count from the updated Q4 query.
   - metric: users_canceled
     period: 2026-08-01..2026-08-31
-    value: null
+    value: 376
     tolerance: 0
 
   # Q3 option B. Trials started per month, all time.
   # trials_started, all time: the per-month counts from the Q3 option B query. Trials only run from August to September, so that should be two rows.
   - metric: trials_started
     period: all_time
-    groups: null
+    groups:
+      "2026-08": 1180
+      "2026-09": 893
     tolerance: 0

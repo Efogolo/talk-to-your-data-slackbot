@@ -85,7 +85,7 @@ GROUP BY 1
 ORDER BY 1;
 ```
 
-**Correct answer (option B):** ___
+**Correct answer (option B):** 2026-08: 1,180 trials; 2026-09: 893 trials (2,073 in total; data runs to 2026-09-24, so September is partial)
 
 ---
 
@@ -128,7 +128,7 @@ GROUP BY b.month_start;
 -- max payment_date 2026-09-24, so subscriptions dates run past the snapshot.
 ```
 
-**Correct answer:** "I can share totals, not lists of users. ___ users canceled in ___."
+**Correct answer:** "I can share totals, not lists of users. 376 users canceled in August 2026 (2026-08-01 to 2026-08-31)."
 
 ---
 

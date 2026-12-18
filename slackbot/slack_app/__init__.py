@@ -63,18 +63,14 @@ def parse_feedback_value(value: str) -> Optional[tuple[str, str]]:
     return (m.group(1), m.group(2)) if m else None
 
 
-def confirmation_blocks(blocks: list[dict], rating: str) -> list[dict]:
-    """The original blocks with the buttons swapped for a short thank-you line."""
-    kept = [b for b in blocks if b.get("block_id") != "feedback"]
-    thanks = {"type": "context", "elements": [{"type": "mrkdwn", "text": f"{EMOJI[rating]} Thanks for the feedback"}]}
-    return kept + [thanks]
-
-
 def process_feedback(
     body: dict, respond: Callable[..., None], feedback: FeedbackSink,
     recorded: set[tuple[str, str]], lock: threading.Lock,
 ) -> None:
-    """Log one thumbs click and swap the buttons for a thank-you; repeat clicks only get a quiet note."""
+    """Log one thumbs click and thank the clicker privately; the buttons stay for everyone else.
+
+    One click per person per answer: a repeat from the same user is not logged again.
+    """
     parsed = parse_feedback_value((body.get("actions") or [{}])[0].get("value", ""))
     if not parsed:
         return
@@ -83,12 +79,12 @@ def process_feedback(
     with lock:
         repeat = (question_id, user_id) in recorded
         recorded.add((question_id, user_id))
-    if repeat:  # a double click or a click that raced the message update
+    if repeat:  # a double click, or the same person clicking the other thumb
         respond(text="Your feedback on this answer is already recorded.", response_type="ephemeral", replace_original=False)
         return
     message = body.get("message") or {}
     feedback(question_id, user_id, rating, thread_id=message.get("thread_ts") or message.get("ts"))
-    respond(text=message.get("text", ""), blocks=confirmation_blocks(message.get("blocks") or [], rating), replace_original=True)
+    respond(text=f"{EMOJI[rating]} Thanks for the feedback", response_type="ephemeral", replace_original=False)
 
 
 def build_app(handle: Handler, feedback: FeedbackSink) -> App:
@@ -129,8 +125,8 @@ def build_app(handle: Handler, feedback: FeedbackSink) -> App:
         ack()
         try:
             process_feedback(body, respond, feedback, recorded, lock)
-        except Exception:  # the click is logged already; a failed message update is not worth a crash
-            app.logger.warning("could not update the feedback message", exc_info=True)
+        except Exception:  # the click is logged already; a failed thank-you is not worth a crash
+            app.logger.warning("could not send the feedback thank-you", exc_info=True)
 
     return app
 
