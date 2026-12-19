@@ -61,7 +61,7 @@ def _response_schema(ids: list[str]) -> dict:
         "properties": {
             "kind": {"type": "string", "enum": list(KINDS)},
             "n": {"type": ["integer", "null"]},
-            "month": nullable_str,
+            "month": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}$"},
             "start": nullable_str,
             "end": nullable_str,
         },
@@ -93,7 +93,16 @@ def _system_prompt(metrics: dict[str, Metric]) -> str:
         "Set action to a metric id when the question clearly means that metric. "
         "Use 'clarify' when it could mean more than one metric, or asks for something related "
         "that is not in the catalog (put the closest metric ids in candidates). "
-        "Use 'decline' when the question needs data that does not exist in the tables. "
+        "Use 'decline' ONLY when the question needs data that does not exist in any table. "
+        "Never choose 'decline' because of a date or period: any year or month, including "
+        "2026 or a period you think is in the future or has no data, is handled by code after "
+        "you answer. Match the metric and put the period in the period field. "
+        "Example: \"How many trials started in September 2026?\" -> action trials_started, "
+        "period.kind month, period.month 2026-09. Example: \"What was trial conversion for "
+        "trials that started in August 2026?\" -> action trial_conversion_rate, period.kind "
+        "month, period.month 2026-08. The month value is exactly seven characters, YYYY-MM, "
+        "with no other text. A whole year is a date_range, not a month: \"during 2025\" -> "
+        "period.kind date_range, start 2025-01-01, end 2025-12-31. "
         "Use 'list_as_count' when the user asks for a list of users or records "
         "(put the metric that counts them in candidates). "
         "period: the time period asked for, as structured data. kind is all_time (no period "
